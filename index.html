@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse 节点额度总控台</title>
+<style>
+  body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#14101d;color:#f2ecff;margin:0;padding:24px}
+  h1{font-size:22px;margin:0 0 4px} .sub{color:#b7a8d9;font-size:13px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .card{background:#221a38;border:1px solid #3a2d5e;border-radius:14px;padding:16px}
+  .name{font-size:17px;font-weight:700}.role{color:#b7a8d9;font-size:12px;margin-left:6px}
+  .pct{font-size:34px;font-weight:800;margin:10px 0 4px}
+  .bar{height:8px;background:#372a58;border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899);border-radius:99px}
+  .meta{font-size:12px;color:#cbbde9;line-height:1.7;margin-top:10px}
+  .idle{color:#4ade80}.working{color:#fbbf24}
+</style>
+</head>
+<body>
+<h1>🦊 Muse 节点额度总控台</h1>
+<div class="sub">自报式实时：Muse 无官方额度 API，数据为各节点自报/主账号实测，查不到记 UNKNOWN。页面每 15 秒自动刷新。<span id="updated"></span></div>
+<div class="grid" id="grid">加载中…</div>
+<script>
+async function load(){
+  try{
+    const r=await fetch('data.json?t='+Date.now());
+    const d=await r.json();
+    document.getElementById('updated').textContent=' 数据更新于 '+d.updatedAt;
+    document.getElementById('grid').innerHTML=d.nodes.map(n=>{
+      const pct=n.usedPercent==null?'UNKNOWN':n.usedPercent+'%';
+      const w=n.usedPercent==null?0:n.usedPercent;
+      const st=n.status==='WORKING'?'<span class="working">● 执行中</span>':'<span class="idle">● 空闲</span>';
+      return `<div class="card"><div><span class="name">${n.name}</span><span class="role">${n.id} · ${n.role}</span></div>
+      <div class="pct">${pct}</div><div class="bar"><div class="fill" style="width:${w}%"></div></div>
+      <div class="meta">免费周额度已用（上方）<br>重置：${n.resetAt}<br>额外词元：${n.extra}<br>状态：${st}<br>来源：${n.source}<br>最后上报：${n.reportedAt}</div></div>`;
+    }).join('');
+  }catch(e){document.getElementById('grid').textContent='读取 data.json 失败：'+e;}
+}
+load();setInterval(load,15000);
+</script>
+</body>
+</html>
